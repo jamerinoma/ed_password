@@ -1,27 +1,35 @@
 #include <iostream>
 #include <string>
 #include <random>
-#include <cctype>
-
+#include <chrono>
 using namespace std;
+using namespace std::chrono;
 
-// Conjunto de caracteres permitidos
+// Conjunto de caracteres permitido
 const string conjuntoCaracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
 
 // Generador aleatorio global
 random_device rd;
 mt19937 generador(rd());
 
-// Función para seleccionar un carácter aleatorio del conjunto
+// Contador de llamadas recursivas
+int contadorRecursivo = 0;
+
+// -----------------------------
+// Seleccionar un caracter aleatorio
+// -----------------------------
 char seleccionarCaracterAleatorio(const string &conjunto)
 {
     uniform_int_distribution<> distribucion(0, conjunto.length() - 1);
     return conjunto[distribucion(generador)];
 }
 
-// Función recursiva para generar contraseña
+// -----------------------------
+// Generacion recursiva de contrasena
+// -----------------------------
 string generarContrasenaRecursiva(int longitud, const string &conjunto)
 {
+    contadorRecursivo++;
     if (longitud <= 0)
     {
         return "";
@@ -30,12 +38,13 @@ string generarContrasenaRecursiva(int longitud, const string &conjunto)
     return caracter + generarContrasenaRecursiva(longitud - 1, conjunto);
 }
 
-// Función iterativa para generar contraseña
+// -----------------------------
+// Generacion iterativa de contrasena
+// -----------------------------
 string generarContrasenaIterativa(int longitud, const string &conjunto)
 {
     string contrasena = "";
     uniform_int_distribution<> distribucion(0, conjunto.length() - 1);
-
     for (int i = 0; i < longitud; ++i)
     {
         contrasena += conjunto[distribucion(generador)];
@@ -43,98 +52,96 @@ string generarContrasenaIterativa(int longitud, const string &conjunto)
     return contrasena;
 }
 
-// Validación básica de seguridad: debe contener al menos una mayúscula, una minúscula, un número y un símbolo
-bool validarSeguridad(const string &contrasena)
-{
-    bool mayuscula = false, minuscula = false, numero = false, simbolo = false;
-
-    for (char c : contrasena)
-    {
-        if (isupper(c))
-            mayuscula = true;
-        else if (islower(c))
-            minuscula = true;
-        else if (isdigit(c))
-            numero = true;
-        else
-            simbolo = true;
-    }
-
-    return mayuscula && minuscula && numero && simbolo;
-}
-
-// Menú principal
+// -----------------------------
+// Menu principal
+// -----------------------------
 void mostrarMenu()
 {
-    cout << "\n:::: Generador de Password Seguro ::::\n";
-    cout << "1. Generar password (recursivo)\n";
-    cout << "2. Generar password (iterativo)\n";
+    cout << "\n=== GENERADOR DE CONTRASENAS SEGURAS ===\n";
+    cout << "1. Generar contrasena (recursiva)\n";
+    cout << "2. Generar contrasena (iterativa)\n";
     cout << "3. Salir\n";
     cout << "Seleccione una opcion: ";
 }
 
 int main()
 {
-    int opcion = 0;
+    int opcion, longitud;
+    char continuar;
 
-    while (true)
+    do
     {
         mostrarMenu();
         cin >> opcion;
 
-        if (cin.fail())
-        {
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cout << "Entrada invalida. Intente nuevamente.\n";
-            continue;
-        }
-
         if (opcion == 3)
         {
-            cout << "Saliendo del programa...\n";
+            cout << "Saliendo...\n";
             break;
         }
 
-        if (opcion != 1 && opcion != 2)
+        switch (opcion)
         {
-            cout << "Opcion invalida. Intente nuevamente.\n";
-            continue;
+        case 1:
+            cout << "Ingrese la longitud deseada (minimo 1): ";
+            cin >> longitud;
+            if (longitud <= 0)
+            {
+                cout << "Error: longitud invalida.\n";
+                break;
+            }
+            if (conjuntoCaracteres.empty())
+            {
+                cout << "Error: conjunto de caracteres vacio.\n";
+                break;
+            }
+            contadorRecursivo = 0;
+            {
+                auto inicio = high_resolution_clock::now();
+                string contrasena = generarContrasenaRecursiva(longitud, conjuntoCaracteres);
+                auto fin = high_resolution_clock::now();
+                auto duracion = duration_cast<microseconds>(fin - inicio).count();
+
+                cout << "Contrasena recursiva generada: " << contrasena << endl;
+                cout << "Numero de llamadas recursivas: " << contadorRecursivo << endl;
+                cout << "Tiempo de ejecucion: " << duracion << " microsegundos\n";
+            }
+            break;
+
+        case 2:
+            cout << "Ingrese la longitud deseada (minimo 1): ";
+            cin >> longitud;
+            if (longitud <= 0)
+            {
+                cout << "Error: longitud invalida.\n";
+                break;
+            }
+            if (conjuntoCaracteres.empty())
+            {
+                cout << "Error: conjunto de caracteres vacio.\n";
+                break;
+            }
+            {
+                auto inicio = high_resolution_clock::now();
+                string contrasena = generarContrasenaIterativa(longitud, conjuntoCaracteres);
+                auto fin = high_resolution_clock::now();
+                auto duracion = duration_cast<microseconds>(fin - inicio).count();
+
+                cout << "Contrasena iterativa generada: " << contrasena << endl;
+                cout << "Tiempo de ejecucion: " << duracion << " microsegundos\n";
+            }
+            break;
+
+        default:
+            cout << "Opcion invalida.\n El programa va a cerrarse.\n";
         }
 
-        int longitud;
-        cout << "Ingrese la longitud deseada (minimo 8): ";
-        cin >> longitud;
+        // Preguntar si desea continuar
+        cout << "\nDesea continuar (s/n): ";
+        cin >> continuar;
 
-        if (cin.fail() || longitud < 8)
-        {
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cout << "Error: la longitud debe ser un numero entero mayor o igual a 8.\n";
-            continue;
-        }
+    } while (continuar == 's' || continuar == 'S');
 
-        if (conjuntoCaracteres.empty())
-        {
-            cout << "Error: el conjunto de caracteres esta vacío.\n";
-            continue;
-        }
-
-        string contrasena = (opcion == 1)
-                                ? generarContrasenaRecursiva(longitud, conjuntoCaracteres)
-                                : generarContrasenaIterativa(longitud, conjuntoCaracteres);
-
-        cout << "Password generado: " << contrasena << endl;
-
-        if (validarSeguridad(contrasena))
-        {
-            cout << "El password cumple con los criterios de seguridad.\n";
-        }
-        else
-        {
-            cout << "Advertencia: el password no cumple con todos los criterios de seguridad.\n";
-        }
-    }
-
+    cout << "Programa finalizado.\n";
     return 0;
 }
